@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Nueva contraseña - Agenda de Caza</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0b110d; color: #e8ece0; line-height: 1.6; padding: 2rem 1rem; min-height: 100vh; }
+    .container { max-width: 420px; margin: 0 auto; }
+    h1 { color: #8faa5a; font-size: 1.6rem; margin-bottom: .4rem; text-align: center; }
+    .sub { color: #a8b098; text-align: center; margin-bottom: 1.6rem; }
+    label { display: block; color: #a8b098; font-size: .9rem; margin: 1rem 0 .3rem; }
+    input { width: 100%; padding: .8rem; border-radius: 8px; border: 1px solid #2c3a2c; background: #141d16; color: #e8ece0; font-size: 1rem; }
+    input:focus { outline: none; border-color: #8faa5a; }
+    .reglas { color: #7d8670; font-size: .82rem; margin-top: .5rem; }
+    button { width: 100%; margin-top: 1.5rem; padding: .9rem; border: 0; border-radius: 8px; background: #8faa5a; color: #0b110d; font-weight: 700; font-size: 1rem; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: default; }
+    .msg { padding: .9rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: .95rem; }
+    .error { background: rgba(201,90,74,.15); border-left: 3px solid #c95a4a; color: #f0b8ae; }
+    .ok { background: rgba(143,170,90,.15); border-left: 3px solid #8faa5a; color: #cfe0b0; }
+    .oculto { display: none; }
+    a { color: #8faa5a; }
+    .pie { margin-top: 2rem; text-align: center; color: #555; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Agenda de Caza</h1>
+    <p class="sub" id="t_sub"></p>
+
+    <div id="error" class="msg error oculto"></div>
+    <div id="ok" class="msg ok oculto"></div>
+
+    <form id="form" class="oculto" autocomplete="off">
+      <label for="pw1" id="t_nueva"></label>
+      <input id="pw1" type="password" autocomplete="new-password">
+      <label for="pw2" id="t_repetir"></label>
+      <input id="pw2" type="password" autocomplete="new-password">
+      <p class="reglas" id="t_reglas"></p>
+      <button id="btn" type="submit"></button>
+    </form>
+
+    <p class="pie"><span id="t_ayuda"></span> <a href="mailto:agendadecaza@gmail.com">agendadecaza@gmail.com</a></p>
+  </div>
+
+<script>
+(function () {
+  var SUPABASE_URL = 'https://psaqzykvxgodotcsqleg.supabase.co';
+  var ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBzYXF6eWt2eGdvZG90Y3NxbGVnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE1MTAzNjMsImV4cCI6MjA4NzA4NjM2M30.TFgc01M-_lunVeoYtu1flYFTC0E7CXWzSb0smM6yhX8';
+
+  var TXT = {
+    es: { sub: 'Crea tu nueva contraseña', nueva: 'Nueva contraseña', repetir: 'Repite la contraseña', reglas: 'Mínimo 8 caracteres, con al menos una mayúscula y un número.', btn: 'Guardar contraseña', guardando: 'Guardando…', ayuda: '¿Problemas? Escríbenos a',
+      vacia: 'Escribe la nueva contraseña.', min: 'La contraseña debe tener al menos 8 caracteres.', may: 'La contraseña debe tener al menos una mayúscula.', num: 'La contraseña debe tener al menos un número.', nocoinc: 'Las contraseñas no coinciden.',
+      caducado: 'Este enlace ya se ha usado o ha caducado. Abre la app, pulsa «¿Olvidaste tu contraseña?» y pide un correo nuevo. Usa siempre el último correo que recibas.', sinenlace: 'Este enlace no es válido. Abre la app y pide de nuevo la recuperación de contraseña.', generico: 'No se ha podido cambiar la contraseña. Inténtalo de nuevo en unos minutos.', igual: 'La nueva contraseña debe ser distinta de la anterior.',
+      exito: '¡Contraseña cambiada! Ya puedes abrir la app Agenda de Caza e iniciar sesión con tu email y la nueva contraseña.' },
+    en: { sub: 'Create your new password', nueva: 'New password', repetir: 'Repeat password', reglas: 'At least 8 characters, with one uppercase letter and one number.', btn: 'Save password', guardando: 'Saving…', ayuda: 'Problems? Write to us at',
+      vacia: 'Enter the new password.', min: 'The password must be at least 8 characters long.', may: 'The password must contain an uppercase letter.', num: 'The password must contain a number.', nocoinc: 'Passwords do not match.',
+      caducado: 'This link has already been used or has expired. Open the app, tap "Forgot your password?" and request a new email. Always use the latest email you receive.', sinenlace: 'This link is not valid. Open the app and request a password reset again.', generico: 'The password could not be changed. Please try again in a few minutes.', igual: 'The new password must be different from the old one.',
+      exito: 'Password changed! You can now open the Agenda de Caza app and sign in with your email and new password.' },
+    de: { sub: 'Neues Passwort erstellen', nueva: 'Neues Passwort', repetir: 'Passwort wiederholen', reglas: 'Mindestens 8 Zeichen, mit einem Großbuchstaben und einer Zahl.', btn: 'Passwort speichern', guardando: 'Wird gespeichert…', ayuda: 'Probleme? Schreib uns an',
+      vacia: 'Gib das neue Passwort ein.', min: 'Das Passwort muss mindestens 8 Zeichen haben.', may: 'Das Passwort muss einen Großbuchstaben enthalten.', num: 'Das Passwort muss eine Zahl enthalten.', nocoinc: 'Die Passwörter stimmen nicht überein.',
+      caducado: 'Dieser Link wurde bereits verwendet oder ist abgelaufen. Öffne die App, tippe auf „Passwort vergessen?“ und fordere eine neue E-Mail an. Verwende immer die neueste E-Mail.', sinenlace: 'Dieser Link ist ungültig. Öffne die App und fordere erneut ein neues Passwort an.', generico: 'Das Passwort konnte nicht geändert werden. Bitte versuche es in einigen Minuten erneut.', igual: 'Das neue Passwort muss sich vom alten unterscheiden.',
+      exito: 'Passwort geändert! Du kannst jetzt die App Agenda de Caza öffnen und dich mit deiner E-Mail und dem neuen Passwort anmelden.' },
+    fr: { sub: 'Créez votre nouveau mot de passe', nueva: 'Nouveau mot de passe', repetir: 'Répétez le mot de passe', reglas: 'Au moins 8 caractères, avec une majuscule et un chiffre.', btn: 'Enregistrer', guardando: 'Enregistrement…', ayuda: 'Un problème ? Écrivez-nous à',
+      vacia: 'Saisissez le nouveau mot de passe.', min: 'Le mot de passe doit contenir au moins 8 caractères.', may: 'Le mot de passe doit contenir une majuscule.', num: 'Le mot de passe doit contenir un chiffre.', nocoinc: 'Les mots de passe ne correspondent pas.',
+      caducado: 'Ce lien a déjà été utilisé ou a expiré. Ouvrez l’app, touchez « Mot de passe oublié ? » et demandez un nouvel e-mail. Utilisez toujours le dernier e-mail reçu.', sinenlace: 'Ce lien n’est pas valide. Ouvrez l’app et demandez à nouveau la réinitialisation.', generico: 'Impossible de changer le mot de passe. Réessayez dans quelques minutes.', igual: 'Le nouveau mot de passe doit être différent de l’ancien.',
+      exito: 'Mot de passe modifié ! Vous pouvez maintenant ouvrir l’app Agenda de Caza et vous connecter avec votre e-mail et le nouveau mot de passe.' }
+  };
+  var lang = ((navigator.language || 'es').slice(0, 2)).toLowerCase();
+  var t = TXT[lang] || TXT.es;
+  document.documentElement.lang = TXT[lang] ? lang : 'es';
+  ['sub', 'nueva', 'repetir', 'reglas', 'ayuda'].forEach(function (k) { document.getElementById('t_' + k).textContent = t[k]; });
+  var btn = document.getElementById('btn'); btn.textContent = t.btn;
+
+  var $err = document.getElementById('error'), $ok = document.getElementById('ok'), $form = document.getElementById('form');
+  function mostrarError(m) { $err.textContent = m; $err.classList.remove('oculto'); }
+  function limpiarError() { $err.classList.add('oculto'); }
+
+  // Parámetros del enlace del correo: ?token_hash=...&type=recovery (formato actual)
+  // o #access_token=...&type=recovery / #error_code=otp_expired (formato antiguo)
+  var qs = new URLSearchParams(location.search);
+  var hs = new URLSearchParams(location.hash.replace(/^#/, ''));
+  var tokenHash = qs.get('token_hash');
+  var accessToken = hs.get('access_token');
+  var errorCode = hs.get('error_code') || qs.get('error_code');
+  // Quitar los tokens de la barra de direcciones (y del historial)
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+
+  if (errorCode) { mostrarError(t.caducado); return; }
+  if (!tokenHash && !accessToken) { mostrarError(t.sinenlace); return; }
+  $form.classList.remove('oculto');
+
+  function api(path, method, body, bearer) {
+    return fetch(SUPABASE_URL + '/auth/v1' + path, {
+      method: method,
+      headers: { 'apikey': ANON_KEY, 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (bearer || ANON_KEY) },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, data: j }; }); });
+  }
+
+  // El token del correo se canjea solo al pulsar "Guardar" (los antivirus/filtros de correo
+  // que abren los enlaces automáticamente ya no lo gastan antes que el usuario).
+  function obtenerAccessToken() {
+    if (accessToken) return Promise.resolve(accessToken);
+    return api('/verify', 'POST', { type: 'recovery', token_hash: tokenHash }).then(function (r) {
+      if (!r.ok || !r.data.access_token) { var e = new Error('verify'); e.caducado = true; throw e; }
+      accessToken = r.data.access_token; tokenHash = null;
+      return accessToken;
+    });
+  }
+
+  $form.addEventListener('submit', function (ev) {
+    ev.preventDefault(); limpiarError();
+    var p1 = document.getElementById('pw1').value, p2 = document.getElementById('pw2').value;
+    if (!p1) return mostrarError(t.vacia);
+    if (p1.length < 8) return mostrarError(t.min);
+    if (!/[A-Z]/.test(p1)) return mostrarError(t.may);
+    if (!/[0-9]/.test(p1)) return mostrarError(t.num);
+    if (p1 !== p2) return mostrarError(t.nocoinc);
+
+    btn.disabled = true; btn.textContent = t.guardando;
+    obtenerAccessToken().then(function (tok) {
+      return api('/user', 'PUT', { password: p1 }, tok);
+    }).then(function (r) {
+      if (!r.ok) {
+        var code = (r.data && (r.data.error_code || r.data.code)) || '';
+        if (code === 'same_password') throw Object.assign(new Error('igual'), { igual: true });
+        if (r.status === 401 || r.status === 403) throw Object.assign(new Error('auth'), { caducado: true });
+        throw new Error('update');
+      }
+      $form.classList.add('oculto');
+      $ok.textContent = t.exito; $ok.classList.remove('oculto');
+      // Cerrar la sesión temporal de la web (la app usa la suya propia)
+      api('/logout?scope=local', 'POST', {}, accessToken).catch(function () {});
+    }).catch(function (e) {
+      btn.disabled = false; btn.textContent = t.btn;
+      if (e.caducado) { $form.classList.add('oculto'); mostrarError(t.caducado); }
+      else if (e.igual) mostrarError(t.igual);
+      else mostrarError(t.generico);
+    });
+  });
+})();
+</script>
+</body>
+</html>
